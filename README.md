@@ -121,6 +121,13 @@ This repository contains a collection of 3D models and designs created with Open
 
 ![Preview](2026.06.06%20-%20Switch%20Rack/switch-rack_preview.png)
 
+### [Kitchen Bottles](2026.08.27%20-%20Kitchen%20Bottles)
+
+![Preview](2026.08.27%20-%20Kitchen%20Bottles/kitchen-bottle-holder-v1_preview.png)
+![Preview](2026.08.27%20-%20Kitchen%20Bottles/kitchen-bottle-holder-v2_preview.png)
+![Preview](2026.08.27%20-%20Kitchen%20Bottles/kitchen-bottle-holder-v3_preview.png)
+![Preview](2026.08.27%20-%20Kitchen%20Bottles/kitchen-bottle-holder-v4_preview.png)
+
 ### [Basil Cabinet/2025.10.24 - Nursery Pot Drainage](Basil%20Cabinet/2025.10.24%20-%20Nursery%20Pot%20Drainage)
 
 ![Preview](Basil%20Cabinet/2025.10.24%20-%20Nursery%20Pot%20Drainage/nursery_pot_drainage_preview.png)

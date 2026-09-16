@@ -1,13 +1,13 @@
 include <BOSL2/std.scad>
 
-$fa = 1;
-$fs = 0.25;
+$fa = $preview ? 3 : 1;
+$fs = $preview ? 3 : 0.25;
 
 preview_2d = false; // true: inspect the colored cross-section
 on_end = 1; // 0: bend in XY; 1/2: stand on that main end
 
 L = 19.4; // Length of the inside black segment
-H = 3.3; // Depth below the black segment, was 3.1
+H = 3.4; // Depth below the black segment, was 3.1
 W1 = 1.2; // Width of each bottom horizontal segment
 W2 = 2.2; // Horizontal offset to the UNROUNDED roof/side junction
 R = 100; // Radius of the large roof arc
@@ -30,6 +30,41 @@ inner_slider_start = 0;
 
 outer_slider_length = 32;
 outer_slider_start = 0;
+
+// ---------- Assembly / inspection ----------
+part_view = "separated"; // [assembled, separated, main, cover]
+part_spacing = 40; // Cover translation along final X in separated view, mm
+slice_z = undef; // undef = off; otherwise keep only 0 <= world Z <= slice_z
+main_color = "ivory";
+cover_color = "#303238";
+
+// ---------- Mating cover: steps 1-4 ----------
+// Profile coordinates are the SAME X/Y coordinates as the white profile.
+// The arc endpoints are locked to the OUTER corners of the white ears.
+// Radius changes the curvature/depth, not the width or seating height.
+cover_radius = 11.3; // OUTER circular radius; must be >= L/2 + W1
+cover_wall = 1.0; // Nominal RADIAL thickness, added inward; rim stays fixed
+cover_slider_clearance = 0.2; // Clearance at sliders ONLY; not the outside seam
+cover_tongue_recess = 0.2; // Tongue top below the rim; 0 = flush, e.g. 0.3 = recessed
+cover_wedge_width = 2.9; // Horizontal width from each OUTER arc edge, wall included
+
+cover_end_length = 4.2; // Along the rack-base bend reference, from cut_start
+cover_end_wall = 1.4; // TOTAL radial end thickness; never used below cover_wall
+
+cover_rack_width = 2.4;
+cover_rack_height = 1.2; // Above the inner shell at the rack's centre X
+// In the raw 2D profile, X increases to the right. This is the distance
+// from the rack's LEFT edge to the arc's RIGHT outer edge (before mirroring).
+cover_rack_from_right = 8;
+cover_rack_mirror = false; // Flip the rack to the opposite side
+cover_tooth_count = 13;
+cover_tooth_d = 2;
+cover_tooth_gap = 1; // TRUE clear arc distance between tooth footprints
+cover_first_tooth_gap = 1; // Clear arc distance after the end reinforcement
+cover_profile_fn = 180;
+cover_tooth_fn = 64;
+cover_fast_preview = true; // Coarser cross-section/teeth in F5; F6/STL full detail
+// Bend tessellation stays matched to the white part even in fast preview.
 
 // ---------- Cross-section dimensions ----------
 
@@ -542,37 +577,381 @@ _clip_pair_to_roof(enabled=!hole)
         single_screw_mount(hole=hole);
 }
 
-// ---------- Display / final solid ----------
+// ---------- Mating cover: derived geometry ----------
+
+// These settings affect the COVER ONLY. White-part geometry is unchanged.
+_cover_profile_fn = $preview && cover_fast_preview ? min(72, cover_profile_fn) : cover_profile_fn;
+_cover_tooth_fn = $preview && cover_fast_preview ? min(24, cover_tooth_fn) : cover_tooth_fn;
+// Use the original bend resolution at the seam, also in fast preview.
+_cover_bend_fn = 720;
+
+_cover_seat_y = -H;
+_cover_half_w = L / 2 + W1; // EXACT outer ear corner, not circle/plane intersection
+_cover_r0 = bend_r - _roof_y;
+
+assert(cover_radius >= _cover_half_w,
+       str("A circular arc spanning ", 2 * _cover_half_w,
+           " mm needs cover_radius >= ", _cover_half_w, " mm."));
+assert(cover_wall > 0 && cover_wall < cover_radius,
+       "Use 0 < cover_wall < cover_radius.");
+assert(cover_end_wall > 0, "cover_end_wall must be positive.");
+
+// A chord of fixed width at y=-H determines the centre for any valid radius.
+// No independently adjustable centre: that would move the mating edges.
+_cover_seat_dy = sqrt(max(0, cover_radius * cover_radius
+                           - _cover_half_w * _cover_half_w));
+_cover_center_y = _cover_seat_y + _cover_seat_dy;
+_cover_inner_r = cover_radius - cover_wall;
+_cover_end_wall = max(cover_wall, cover_end_wall);
+_cover_half_angle = asin(_cover_half_w / cover_radius);
+_cover_arc_steps = 2 * max(2, ceil(_cover_profile_fn * _cover_half_angle / 360));
+
+// Exact chord endpoints prevent circle tessellation from shaving the rim.
+// Sampling only the required arc is also cheaper than a full clipped circle.
+_cover_outer_path = [
+    for (i = [0:_cover_arc_steps])
+        i == 0 ? [-_cover_half_w, _cover_seat_y] :
+        i == _cover_arc_steps ? [_cover_half_w, _cover_seat_y] :
+        let(a = -_cover_half_angle + 2 * _cover_half_angle * i / _cover_arc_steps)
+            [cover_radius * sin(a), _cover_center_y - cover_radius * cos(a)]
+];
+
+// The tongue underside stays above the existing hook with running clearance.
+// Recession lowers ONLY the tongue top; it does not move it into the hook.
+_cover_lip_top_y = _cover_seat_y - cover_tongue_recess;
+_cover_lip_bottom_y = _cover_seat_y - outer_slider_notch + cover_slider_clearance;
+assert(cover_slider_clearance >= 0 && cover_tongue_recess >= 0);
+assert(outer_slider_length <= 0 || _cover_lip_top_y > _cover_lip_bottom_y,
+       str("Tongue recession must be less than ",
+           outer_slider_notch - cover_slider_clearance,
+           " mm with the current notch and clearance."));
+assert(cover_wedge_width > 0 && cover_wedge_width < _cover_half_w);
+assert(cover_end_length > 0 && cover_rack_width > 0 && cover_rack_height > 0);
+assert(cover_tooth_count >= 1 && cover_tooth_count == floor(cover_tooth_count));
+assert(cover_tooth_d > 0 && cover_tooth_gap >= 0 && cover_first_tooth_gap >= 0);
+assert(cover_profile_fn >= 48 && cover_tooth_fn >= 16 && cover_tooth_fn % 4 == 0);
+
+// Actual inside surface of the clipped cap. For a very shallow/thick cap,
+// parts of the inside are the seating plane rather than the inner circle.
+function _cover_inner_y(x) =
+    abs(x) < _cover_inner_r
+        ? min(_cover_seat_y,
+              _cover_center_y - sqrt(max(0, _cover_inner_r * _cover_inner_r - x * x)))
+        : _cover_seat_y;
+
+_cover_rack_x = (cover_rack_mirror ? -1 : 1)
+    * (_cover_half_w - cover_rack_from_right + cover_rack_width / 2);
+_cover_rack_x0 = _cover_rack_x - cover_rack_width / 2;
+_cover_rack_x1 = _cover_rack_x + cover_rack_width / 2;
+assert(max(abs(_cover_rack_x0), abs(_cover_rack_x1)) < _cover_half_w,
+       "The rack must fit inside the cover width.");
+
+// Flat-topped rib with its foot embedded into the circular shell.
+_cover_rack_top_y = _cover_inner_y(_cover_rack_x) + cover_rack_height;
+_cover_rack_bottom_y = _cover_center_y - cover_radius;
+assert(_cover_rack_top_y > max(_cover_inner_y(_cover_rack_x0),
+                               _cover_inner_y(_cover_rack_x1)),
+       "Rack too low to meet the shell across its full width.");
+
+// Extending above the rim is NOT an invalid solid: the cavity continues
+// into the white part. Allow radius experiments rather than asserting here.
+// These are fit warnings, not claims that all radius/thickness combinations
+// will clear the white rails, roof and (future) upper mounting features.
+if (_cover_rack_top_y + cover_tooth_d / 2 >= _cover_seat_y)
+    echo("COVER FIT: teeth rise above the cover rim; inspect assembled clearance.");
+if (outer_slider_length > 0 && max([
+    for (p = outer_slider_path) if (p.y < _cover_seat_y - 1e-7)
+        norm(p - [0, _cover_center_y])
+]) + cover_slider_clearance > cover_radius)
+    echo("COVER FIT: this shallow arc exposes part of the white hook/pocket through the outer skin.");
+
+// All NEW longitudinal distances use this actual rack-base bend radius.
+// The wedges alone use the existing outer_slider_length/start reference.
+_cover_rack_r = _cover_r0 + _cover_rack_top_y;
+_cover_min_r = _cover_r0 + _cover_center_y - cover_radius;
+assert(_cover_min_r > 0);
+assert(bend_r * abs(sin(cut_start)) < _cover_min_r &&
+       bend_r * abs(sin(cut_end)) < _cover_min_r,
+       "An end plane misses the deeper cover; reduce the cut angle/depth.");
+
+function _cover_cut_angle(radius, at_end=false) =
+    at_end
+        ? _angle + cut_end - asin(bend_r / radius * sin(cut_end))
+        : cut_start - asin(bend_r / radius * sin(cut_start));
+
+_cover_ai = _cover_cut_angle(_cover_min_r);
+_cover_bi = _cover_cut_angle(_cover_min_r, true);
+_cover_start_a = _cover_cut_angle(_cover_rack_r);
+_cover_band_end_a = _cover_start_a + cover_end_length / _cover_rack_r * 180 / PI;
+
+// A tooth's diameter is a CHORD of the rack-base circle. This correction
+// makes the gap along that circle exactly the requested gap, not a Z step
+// and not an approximation that treats a 2 mm chord as a 2 mm arc.
+_cover_tooth_r = cover_tooth_d / 2;
+assert(_cover_tooth_r < _cover_rack_r);
+_cover_tooth_half_a = asin(_cover_tooth_r / _cover_rack_r);
+_cover_pitch_a = 2 * _cover_tooth_half_a
+    + cover_tooth_gap / _cover_rack_r * 180 / PI;
+_cover_first_a = _cover_band_end_a
+    + cover_first_tooth_gap / _cover_rack_r * 180 / PI
+    + _cover_tooth_half_a;
+_cover_rack_end_a = _cover_first_a
+    + (cover_tooth_count - 1) * _cover_pitch_a + _cover_tooth_half_a;
+// Put the diameter on the chord, so each genuine half-cylinder overlaps
+// the rib instead of hovering above the curved rib on a tangent plane.
+_cover_tooth_center_r = sqrt(_cover_rack_r * _cover_rack_r
+                            - _cover_tooth_r * _cover_tooth_r);
+
+assert(_cover_ai < _cover_bi);
+assert(_cover_rack_end_a < min(_angle, _cover_bi),
+       "End reinforcement and teeth do not fit before cut_end.");
+
+module _cover_outer_profile() {
+    polygon(_cover_outer_path);
+}
+
+// Thickness changes the inner circle ONLY, never the two outer rim corners.
+// Inner rim need not sit entirely on the white ear: local slider pockets
+// provide the required rail clearance instead of rejecting thicker walls.
+module _cover_wall_profile(thickness=cover_wall) {
+    difference() {
+        _cover_outer_profile();
+        if (thickness < cover_radius)
+            translate([0, _cover_center_y])
+                circle(r=cover_radius - thickness, $fn=_cover_profile_fn);
+    }
+}
+
+// ONLY upper tongues; no filled side wedges below the white hook.
+module _cover_wedge_profile() {
+    if (_cover_lip_top_y > _cover_lip_bottom_y)
+        intersection() {
+            _cover_outer_profile();
+            union() {
+                translate([_cover_half_w - cover_wedge_width, _cover_lip_bottom_y])
+                    square([cover_wedge_width + join_overlap,
+                            _cover_lip_top_y - _cover_lip_bottom_y]);
+                mirror([1, 0, 0])
+                    translate([_cover_half_w - cover_wedge_width, _cover_lip_bottom_y])
+                        square([cover_wedge_width + join_overlap,
+                                _cover_lip_top_y - _cover_lip_bottom_y]);
+            }
+        }
+}
+
+// Recess the inward tongue material even where a thick wall/end band would
+// otherwise refill it. Preserve the outer ear seating shoulders and seam.
+// Limiting this relief to the side tongues leaves the central rack alone.
+module _cover_tongue_relief() {
+    if (cover_tongue_recess > 0 && cover_wedge_width > W1)
+        for (side = [-1, 1])
+            scale([side, 1])
+                translate([_cover_half_w - cover_wedge_width, _cover_lip_top_y])
+                    square([cover_wedge_width - W1,
+                            cover_tongue_recess + join_overlap]);
+}
+
+module _cover_rack_profile() {
+    intersection() {
+        union() {
+            _cover_outer_profile();
+            // A shallow arc can put the rack above the rim. Keep its full
+            // requested height rather than clipping it off and floating teeth.
+            if (_cover_rack_top_y > _cover_seat_y)
+                translate([-_cover_half_w, _cover_seat_y - join_overlap])
+                    square([2 * _cover_half_w,
+                            _cover_rack_top_y - _cover_seat_y + join_overlap]);
+        }
+        translate([_cover_rack_x0, _cover_rack_bottom_y])
+            square([cover_rack_width, _cover_rack_top_y - _cover_rack_bottom_y]);
+    }
+}
+
+// Clip BEFORE offsetting. The white attachment above y=-H is a seating
+// face, not a pocket: offsetting that face used to recess the entire tongue.
+module _cover_slider_profile(p) {
+    offset(r=cover_slider_clearance, $fn=24)
+        intersection() {
+            _slider_pair(p);
+            translate([-_box, -_box])
+                square([2 * _box, _box + _cover_seat_y]);
+        }
+}
+
+
+// Finish ALL slider booleans in 2D, before bending. The inner/upper white
+// slider never reaches below -H (see the existing _inner_bottom < H assert).
+module _cover_section_profile(rail=false, band=false, rack=false) {
+    difference() {
+        union() {
+            _cover_wall_profile(band ? _cover_end_wall : cover_wall);
+            if (rail) _cover_wedge_profile();
+            if (rack) _cover_rack_profile();
+        }
+        if (rail) {
+            _cover_slider_profile(outer_slider_path);
+            _cover_tongue_relief();
+        }
+    }
+}
+
+// Split only where the section actually changes. Slider pockets are 2D:
+// no 3D slider subtraction and no end cutters on every tooth.
+function _cover_sorted_unique(v) = len(v) == 0 ? [] : concat(
+    _cover_sorted_unique([for (x=v) if (x < v[0] - 1e-8) x]),
+    [v[0]],
+    _cover_sorted_unique([for (x=v) if (x > v[0] + 1e-8) x])
+);
+
+_cover_lo = min(_lo, _cover_ai - 0.1);
+_cover_hi = max(_hi, _cover_bi + 0.1);
+_cover_rail_a0 = outer_slider_start / bend_r * 180 / PI;
+_cover_rail_a1 = (outer_slider_start + outer_slider_length) / bend_r * 180 / PI;
+_cover_stations = _cover_sorted_unique(concat(
+    [_cover_lo, _cover_band_end_a, _cover_rack_end_a, _cover_hi],
+    outer_slider_length > 0 && outer_slider_start > 1e-7 ? [_cover_rail_a0] : [],
+    outer_slider_length > 0 && outer_slider_start + outer_slider_length < bend_length - 1e-7
+        ? [_cover_rail_a1] : []
+));
+_cover_max_r = _cover_r0 + max(_cover_seat_y, _cover_rack_top_y);
+_cover_start_clip_max = max(_cover_cut_angle(_cover_min_r),
+                            _cover_cut_angle(_cover_max_r));
+_cover_end_clip_min = min(_cover_cut_angle(_cover_min_r, true),
+                          _cover_cut_angle(_cover_max_r, true));
+
+assert(outer_slider_length >= 0 && outer_slider_start >= 0 &&
+       outer_slider_start + outer_slider_length <= bend_length + 1e-7,
+       "Outer slider interval must fit inside bend_length.");
+
+function _cover_has_rail(a) = outer_slider_length > 0 &&
+    (outer_slider_start <= 1e-7 || a >= _cover_rail_a0) &&
+    (outer_slider_start + outer_slider_length >= bend_length - 1e-7 ||
+     a <= _cover_rail_a1);
+
+module _cover_section_sweep(a0, a1) {
+    // Share one angular mesh across adjoining sections. Cutting that mesh
+    // avoids intersecting, slightly different faceted approximations of
+    // the same shell, which can leave microscopic slivers in STL exports.
+    _slider_keep_side(_na, _pa, enabled=a0 < _cover_start_clip_max)
+        _slider_keep_side(_nb, _pb, enabled=a1 > _cover_end_clip_min)
+            _slider_keep_side([-sin(a0), cos(a0), 0], enabled=a0 > _cover_lo)
+                _slider_keep_side([sin(a1), -cos(a1), 0], enabled=a1 < _cover_hi)
+                    rotate([0, 0, _cover_lo])
+                        rotate_extrude(angle=_cover_hi-_cover_lo,
+                                       convexity=4, $fn=_cover_bend_fn)
+                            translate([_cover_r0, 0])
+                                rotate(-90)
+                                    children();
+}
+
+module _cover_teeth() {
+    // One convex 2D outline per tooth, including the buried root. This
+    // replaces a cylinder/box intersection plus another 3D union per tooth.
+    n = _cover_tooth_fn / 2;
+    tooth_profile = concat(
+        [[-join_overlap, -_cover_tooth_r]],
+        [for (j=[0:n])
+            _cover_tooth_r * [cos(-90 + 180*j/n), sin(-90 + 180*j/n)]],
+        [[-join_overlap, _cover_tooth_r]]
+    );
+    for (i = [0:cover_tooth_count - 1]) {
+        a = _cover_first_a + i * _cover_pitch_a;
+        rotate([0, 0, a])
+            translate([_cover_tooth_center_r, 0, -_cover_rack_x1])
+                linear_extrude(height=cover_rack_width, convexity=2)
+                    polygon(tooth_profile);
+    }
+}
+
+// No notch, mounting holes, or other step-5 upper-end features yet.
+module cover_part_bent() {
+    union() {
+        for (i=[0:len(_cover_stations)-2]) {
+            a0 = _cover_stations[i];
+            a1 = _cover_stations[i+1];
+            mid = (a0+a1)/2;
+            // A small joining overlap avoids coplanar-only section joints.
+            // Keep it below one quarter of the preceding section's length.
+            overlap = i == 0 ? 0 : min(join_overlap / _cover_r0 * 180 / PI,
+                                       (a0-_cover_stations[i-1])/4);
+            _cover_section_sweep(a0-overlap, a1)
+                _cover_section_profile(
+                    rail=_cover_has_rail(mid),
+                    band=mid < _cover_band_end_a,
+                    rack=mid >= _cover_band_end_a && mid < _cover_rack_end_a
+                );
+        }
+        // These already lie between the end planes, so leave them alone.
+        _cover_teeth();
+    }
+}
+
+// Original white-part geometry, moved into a module without alteration.
+module main_part_bent() {
+    _slider_keep_side(_na, _pa)
+        _slider_keep_side(_nb, _pb)
+            difference() {
+                union() {
+                    _slider_sweep() polygon(path);
+                    _slider_span(inner_slider_length, inner_slider_start)
+                        _slider_pair(inner_slider_path);
+                    _slider_span(outer_slider_length, outer_slider_start)
+                        _slider_pair(outer_slider_path);
+                    _all_bosses();
+                }
+                _all_bosses(hole=true);
+            }
+}
+
+// ---------- Display / final solids ----------
+
+assert(part_view == "assembled" || part_view == "separated" ||
+       part_view == "main" || part_view == "cover", "Unknown part_view.");
+assert(part_spacing > 0);
+assert(is_undef(slice_z) || (is_num(slice_z) && slice_z >= 0),
+       "slice_z must be undef (off) or a nonnegative height.");
+
+_show_main = part_view != "cover";
+_show_cover = part_view != "main";
+_cover_shift = part_view == "separated" ? part_spacing : 0;
+
+module _world_z_slice() {
+    if (is_undef(slice_z)) {
+        children();
+    } else if (slice_z > 0) {
+        extent = _box + part_spacing;
+        intersection() {
+            union() children();
+            translate([-extent, -extent, 0])
+                cube([2 * extent, 2 * extent, slice_z]);
+        }
+    }
+}
 
 if (preview_2d) {
-  color("gray")
-    polygon(path);
-
-  color("royalblue")
-    _slider_pair(inner_slider_path);
-
-  color("deepskyblue")
-    _slider_pair(outer_slider_path);
+    // Nominal rail/rack cross-section, as in the original profile view.
+    // Use slice_z in 3D to inspect actual end reinforcement and teeth.
+    if (_show_main) {
+        color("gray") polygon(path);
+        color("royalblue") _slider_pair(inner_slider_path);
+        color("deepskyblue") _slider_pair(outer_slider_path);
+    }
+    if (_show_cover)
+        translate([_cover_shift, 0])
+            color(cover_color)
+                render() _cover_section_profile(rail=true, rack=true);
 } else {
-  _slider_stand_on_end(on_end)
-    _slider_keep_side(_na, _pa)
-      _slider_keep_side(_nb, _pb)
-        difference() {
-          union() {
-            _slider_sweep()
-              polygon(path);
-
-            _slider_span(inner_slider_length, inner_slider_start)
-              _slider_pair(inner_slider_path);
-
-            _slider_span(outer_slider_length, outer_slider_start)
-              _slider_pair(outer_slider_path);
-
-            _all_bosses();
-          }
-
-          // Drill after union so intersecting shell material cannot
-          // refill the bores. The original end cuts still trim everything.
-          _all_bosses(hole=true);
-        }
+    // Clip AFTER positioning: the clipping height is final/world Z.
+    // Keep colors on separate operands rather than on a Boolean union.
+    if (_show_main)
+        color(main_color)
+            _world_z_slice()
+                _slider_stand_on_end(on_end)
+                    main_part_bent();
+    if (_show_cover)
+        color(cover_color)
+            _world_z_slice()
+                translate([_cover_shift, 0, 0])
+                    _slider_stand_on_end(on_end)
+                        cover_part_bent();
 }

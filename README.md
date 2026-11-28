@@ -136,6 +136,10 @@ This repository contains a collection of 3D models and designs created with Open
 
 ![Preview](2026.11.22%20-%20Wedge%20For%20Andy/wedge_preview.png)
 
+### [Cactus Seedling Planter](2026.11.28%20-%20Cactus%20Seedling%20Planter)
+
+![Preview](2026.11.28%20-%20Cactus%20Seedling%20Planter/planter_preview.png)
+
 ### [Basil Cabinet/2025.10.24 - Nursery Pot Drainage](Basil%20Cabinet/2025.10.24%20-%20Nursery%20Pot%20Drainage)
 
 ![Preview](Basil%20Cabinet/2025.10.24%20-%20Nursery%20Pot%20Drainage/nursery_pot_drainage_preview.png)

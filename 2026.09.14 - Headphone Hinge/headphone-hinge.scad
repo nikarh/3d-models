@@ -10,11 +10,11 @@ L = 19.4; // Length of the inside black segment
 H = 3.4; // Depth below the black segment, was 3.1
 W1 = 1.2; // Width of each bottom horizontal segment
 W2 = 2.2; // Horizontal offset to the UNROUNDED roof/side junction
-R = 100; // Radius of the large roof arc
+R = 70; // Radius of the large roof arc, was 90
 r = 1; // Radius of each side/roof fillet
 G = 1; // Minimum VERTICAL roof clearance over the black segment
 
-bend_r = 85.444803; // Radius at the outermost roof
+bend_r = 95; // Radius at the outermost roof
 bend_length = 73; // Length FOLLOWING that roof, between cuts
 
 bend_angle = 30;
@@ -28,7 +28,7 @@ cut_end = 21.952600;
 inner_slider_length = 46;
 inner_slider_start = 0;
 
-outer_slider_length = 32;
+outer_slider_length = 50;
 outer_slider_start = 0;
 
 // ---------- Assembly / inspection ----------
@@ -38,26 +38,93 @@ slice_z = undef; // undef = off; otherwise keep only 0 <= world Z <= slice_z
 main_color = "ivory";
 cover_color = "#303238";
 
-// ---------- Mating cover: steps 1-4 ----------
+// ---------- Mating cover ----------
 // Profile coordinates are the SAME X/Y coordinates as the white profile.
 // The arc endpoints are locked to the OUTER corners of the white ears.
 // Radius changes the curvature/depth, not the width or seating height.
-cover_radius = 11.3; // OUTER circular radius; must be >= L/2 + W1
+cover_radius = 11.6; // OUTER circular radius; must be >= L/2 + W1
 cover_wall = 1.0; // Nominal RADIAL thickness, added inward; rim stays fixed
-cover_slider_clearance = 0.2; // Clearance at sliders ONLY; not the outside seam
+cover_slider_clearance = 0.15; // Clearance at sliders ONLY; not the outside seam
 cover_tongue_recess = 0.2; // Tongue top below the rim; 0 = flush, e.g. 0.3 = recessed
-cover_wedge_width = 2.9; // Horizontal width from each OUTER arc edge, wall included
+cover_wedge_width = 3.1; // Horizontal width from each OUTER arc edge, wall included
 
 cover_end_length = 4.2; // Along the rack-base bend reference, from cut_start
-cover_end_wall = 1.4; // TOTAL radial end thickness; never used below cover_wall
+cover_end_wall = 1.8; // Minimum radial thickness of the reinforcement's side walls
+cover_end_flat_height = 3.2; // From OUTER arc's lowest midpoint up to the inside flat
+cover_end_corner_r = 1.0; // Blend from the inside flat into the curved side walls; 0 = sharp
+
+// ---------- Cover: opening and transverse cap at cut_end ----------
+cover_top_cut_enabled = true;
+cover_top_cut_depth = 12.9; // Straight inward offset of the back-cut plane, NOT arc length
+cover_top_cut_width = 11.0; // Centred opening across the cover; leaves two side ears
+cover_top_cut_angle_offset = 0; // Added to cut_end, degrees; e.g. -3 .. +3
+// The tilted back plane is offset from the existing outer-roof end point.
+// At zero offset it is exactly parallel to cut_end and 12.9 mm behind it.
+cover_top_cap_enabled = true;
+cover_top_cap_radius = 14; // Radius of the cap's EXPOSED INNER circular edge, in its plane
+cover_top_cap_height = 5.7; // At centre: OUTER shell surface to the cap's INNER edge
+cover_top_cap_thickness = 1.0; // Into the body, perpendicular to the back-cut plane
+// The cap is at the BACK of the opening, not across the two free ear tips.
+// Its outside is clipped to the unchanged cover surface.
+
+// ---------- Cover: filled ears, locating pads and end screw tabs ----------
+cover_ears_enabled = true; // Switch off to recover the previous open, thin ears
+cover_ear_width = 4.2; // Nominal width from the cutout OUTWARD; shared by body and tab
+// Can extend to the outer arc. Above the mating rim, only material that
+// would collide with the main inside wall is trimmed by the ear envelope.
+cover_ear_length = 11.6; // Screw face to the nominal locating-pin/surface-plane reference
+// This sets the locating reference and inclination, not an independently cut pad.
+// All ear material is continuous from cut_end to the BACK face of the cap.
+// The filled support, working surface and screw tab share the opening's X edge.
+cover_ear_main_clearance = 0.10; // Clearance to main-part walls and paired bosses
+cover_ear_fill_recess = 0; // Lowers the common support/surface reference, not a separate layer
+
+// Wider central opening only near the transverse CAP WALL. The original
+// cover_top_cut_width remains unchanged near the screw ears. The widened
+// segment occupies the last cover_ear_back_cut_length mm BEFORE the cap wall;
+// it does not cut into the cap itself.
+
+// TODO: Find mathcing param
+cover_ear_back_cut_length = 9; // Measured forward from the cap's front face
+cover_ear_back_cut_extra = 1.15; // EXTRA opening per side in that rear segment
+
+// Photo-derived dimensions; adjust these independently after a trial fit.
+cover_ear_tab_thickness = 1.5; // From cut_end inward; default leaves 0.1 mm to the main boss
+cover_ear_tab_top_margin = 0.5; // MINIMUM material above head recess; checked, not a top-height setting
+cover_ear_return_wall = 0.8; // INNER side return, beside the central cutout
+cover_ear_return_length = 3.0; // Return length back from the free screw face
+// The screw wall and inner return share ONE planar top, fitted under the main
+// inner roof using cover_ear_main_clearance. Its angle is derived automatically
+// from the bend and cover_ear_return_length; there is no independent return drop.
+
+cover_ear_pad_height = 0.9; // Raises the ENTIRE filled working surface; NOT an added panel
+cover_ear_pad_plane_inset = 0.7; // Inclination reference only; does not create an end step
+// There is no separate pad solid. Its top is the top of the filled ear body.
+// The inner side, screw face and cap-back face each use ONE common plane.
+
+cover_ear_pin_from_outer = 3.4; // Outer rim to FAR edge of pin, includes pin diameter
+cover_ear_pin_d = 1.2;
+cover_ear_pin_height = 1; // Photo estimate, normal to the pad surface
+cover_ear_pin_from_root = 1.8; // Nominal locating reference to pin CENTRE, along the surface
+cover_ear_pin_hole_d = 1.46;
+cover_ear_pin_hole_gap = 1.5; // Clear EDGE-to-EDGE gap along the pad, not centre pitch
+cover_ear_pin_hole_depth = 4.0; // From working surface, through the upper material into the fill
+
+cover_ear_screw_d = 1.5; // Through bore; +0.2 mm clearance versus previous 1.3 mm
+cover_ear_screw_head_d = 3.4; // Screw-head recess; +0.1 mm versus previous 3.2 mm
+cover_ear_screw_head_depth = 0.5; // Shallow counterbore; +0.1 mm deeper than before
+cover_ear_fn = 48;
+
+cover_profile_view = "normal"; // With preview_2d: [normal, reinforcement, cap, ears]
+cover_ear_section_depth = 7; // Actual ear section, measured inward normal to cut_end
 
 cover_rack_width = 2.4;
-cover_rack_height = 1.2; // Above the inner shell at the rack's centre X
+cover_rack_height = 1.0; // Above the inner shell at the rack's centre X
 // In the raw 2D profile, X increases to the right. This is the distance
 // from the rack's LEFT edge to the arc's RIGHT outer edge (before mirroring).
-cover_rack_from_right = 8;
+cover_rack_from_right = 9;
 cover_rack_mirror = false; // Flip the rack to the opposite side
-cover_tooth_count = 13;
+cover_tooth_count = 11;
 cover_tooth_d = 2;
 cover_tooth_gap = 1; // TRUE clear arc distance between tooth footprints
 cover_first_tooth_gap = 1; // Clear arc distance after the end reinforcement
@@ -70,8 +137,8 @@ cover_fast_preview = true; // Coarser cross-section/teeth in F5; F6/STL full det
 
 slider_width = 2.7; // Projection inward from each inside wall
 
-inner_slider_step = 1; // Depth from black line to TOP of L's foot
-inner_slider_wall = 1.4; // Thickness of L's vertical leg
+inner_slider_step = 1.5; // Depth from black line to TOP of L's foot
+inner_slider_wall = 0.85; // Thickness of L's vertical leg
 inner_slider_lip = 1; // Thickness of L's horizontal foot
 
 outer_slider_wall = 0.8; // Thickness of reversed L's vertical leg
@@ -85,8 +152,9 @@ join_overlap = 0.02; // Small overlap at fixed attachments
 
 // ---------- Screw bosses ----------
 
-boss_hole_d = 1.2;
+boss_hole_d = 1.4; // May be too much, try 1.3
 boss_outer_d = 3.2;
+boss_outer_d2 = 4;
 boss_fn = 48;
 
 // two identical symmetric bosses
@@ -498,7 +566,7 @@ module _clip_pair_to_roof(enabled=true) {
 // The open face remains at z=third_boss_h.
 module single_screw_mount(
     hole=false,
-    od=boss_outer_d,
+    od=boss_outer_d2,
     hole_d=boss_hole_d
 ) {
     assert(hole_d > 0 && hole_d < od);
@@ -603,6 +671,13 @@ _cover_seat_dy = sqrt(max(0, cover_radius * cover_radius
 _cover_center_y = _cover_seat_y + _cover_seat_dy;
 _cover_inner_r = cover_radius - cover_wall;
 _cover_end_wall = max(cover_wall, cover_end_wall);
+_cover_end_flat_height = max(cover_end_flat_height, _cover_end_wall);
+_cover_end_flat_y = _cover_center_y - cover_radius + _cover_end_flat_height;
+assert(cover_end_flat_height > 0 && cover_end_corner_r >= 0);
+if (cover_end_flat_height < _cover_end_wall)
+    echo("COVER END: flat height raised to the minimum wall thickness.");
+if (_cover_end_flat_y >= _cover_seat_y)
+    echo("COVER END: the flat reaches the rim; the end reinforcement closes the section.");
 _cover_half_angle = asin(_cover_half_w / cover_radius);
 _cover_arc_steps = 2 * max(2, ceil(_cover_profile_fn * _cover_half_angle / 360));
 
@@ -722,6 +797,33 @@ module _cover_wall_profile(thickness=cover_wall) {
     }
 }
 
+// Flatten only the INSIDE of the starting reinforcement. The exterior is
+// still exactly the same sampled arc as the thin shell. Rounding the cavity
+// retains the flat's specified Y coordinate and the side-wall radius.
+module _cover_end_profile() {
+    ri = cover_radius - _cover_end_wall;
+    d = _cover_center_y - _cover_end_flat_y;
+    cr = ri > 0 ? min(cover_end_corner_r, max(0, (ri + d) / 2 - 0.01)) : 0;
+    difference() {
+        _cover_outer_profile();
+        if (ri > 0 && _cover_end_flat_y < _cover_seat_y) {
+            if (cr > 0)
+                offset(r=cr, $fn=_cover_profile_fn)
+                    offset(delta=-cr)
+                        _cover_end_cavity(ri);
+            else
+                _cover_end_cavity(ri);
+        }
+    }
+}
+
+module _cover_end_cavity(ri) {
+    intersection() {
+        translate([0, _cover_center_y]) circle(r=ri, $fn=_cover_profile_fn);
+        translate([-_box, _cover_end_flat_y]) square([2 * _box, 2 * _box]);
+    }
+}
+
 // ONLY upper tongues; no filled side wedges below the white hook.
 module _cover_wedge_profile() {
     if (_cover_lip_top_y > _cover_lip_bottom_y)
@@ -784,7 +886,8 @@ module _cover_slider_profile(p) {
 module _cover_section_profile(rail=false, band=false, rack=false) {
     difference() {
         union() {
-            _cover_wall_profile(band ? _cover_end_wall : cover_wall);
+            if (band) _cover_end_profile();
+            else _cover_wall_profile();
             if (rail) _cover_wedge_profile();
             if (rack) _cover_rack_profile();
         }
@@ -844,7 +947,518 @@ module _cover_section_sweep(a0, a1) {
                                     children();
 }
 
-module _cover_teeth() {
+// ---------- Cover: angled end opening and cap ----------
+// Local coordinates for these two features:
+//   X = across the cover (same handedness as the original 2D profile);
+//   Y = along the tilted cut plane, inward from the outside of the cover;
+//   Z = perpendicular to that plane, positive INTO the body.
+// Origin remains _pb. All of this precedes the assembly's on_end transform.
+_cover_top_angle = _angle + cut_end + cover_top_cut_angle_offset;
+_cover_top_n = [sin(_cover_top_angle), -cos(_cover_top_angle), 0];
+_cover_top_up = [cos(_cover_top_angle), sin(_cover_top_angle), 0];
+_cover_top_pb_n = _pb * _cover_top_n;
+_cover_top_pb_up = _pb * _cover_top_up;
+_cover_top_plane_r = _cover_top_pb_n + cover_top_cut_depth;
+_cover_top_active = cover_top_cut_enabled;
+
+assert(cover_top_cut_width > 0 && cover_top_cut_width < 2 * _cover_half_w,
+       "Opening width must leave some material on both sides.");
+assert(cover_top_cut_depth > 0);
+assert(abs(cut_end + cover_top_cut_angle_offset) < 90);
+assert(!_cover_top_active ||
+       (abs(_cover_top_plane_r) < _cover_min_r &&
+        _cover_top_n * (_pa - _pb) > cover_top_cut_depth),
+       "Back-cut plane lies beyond the cover; reduce its depth/angle.");
+assert(cover_top_cap_radius >= _cover_half_w,
+       "Cap's inner arc radius must span the cover half-width.");
+assert(cover_top_cap_height > 0 && cover_top_cap_thickness > 0);
+assert(!_cover_top_active || !cover_top_cap_enabled ||
+       abs(_cover_top_plane_r + cover_top_cap_thickness) < _cover_min_r,
+       "Cap extends beyond the cover bend; reduce depth or cap thickness.");
+
+// Conservative angular bound: only nearby sections/teeth get a 3D cutter.
+// The other 2D-profile sweeps retain their original lightweight CSG trees.
+_cover_top_first_a = _cover_top_angle
+    - asin(max(-1, min(1, _cover_top_plane_r / _cover_min_r)));
+
+module _cover_top_frame() {
+    multmatrix([
+        [0, _cover_top_up.x, _cover_top_n.x, _pb.x],
+        [0, _cover_top_up.y, _cover_top_n.y, _pb.y],
+        [-1, 0, 0, 0],
+        [0, 0, 0, 1]
+    ]) children();
+}
+
+module _cover_top_opening() {
+    _cover_top_frame()
+        translate([-cover_top_cut_width / 2, -_box, -_box])
+            cube([cover_top_cut_width, 2 * _box, _box + cover_top_cut_depth]);
+}
+
+module _cover_apply_top_opening(a1) {
+    if (_cover_top_active && a1 >= _cover_top_first_a - 1e-7)
+        difference() {
+            children();
+            _cover_top_opening();
+        }
+    else
+        children();
+}
+
+// Intersect the theoretical swept cross-section with this actual tilted
+// plane. Unlike copying the raw profile, this accounts for both the bend
+// and cut angle when locating the cap's centre-height measurement.
+function _cover_top_plane_y(profile_y, depth=cover_top_cut_depth) =
+    sqrt(max(0, pow(_cover_r0 + profile_y, 2)
+                   - pow(_cover_top_pb_n + depth, 2))) - _cover_top_pb_up;
+
+_cover_cap_bottom_y = _cover_top_plane_y(_cover_center_y - cover_radius);
+_cover_cap_inner_mid_y = _cover_cap_bottom_y + cover_top_cap_height;
+_cover_cap_blank_bottom_y = min(_cover_cap_bottom_y,
+    _cover_top_plane_y(_cover_center_y - cover_radius,
+                      cover_top_cut_depth + cover_top_cap_thickness)) - 2 * join_overlap;
+_cover_cap_steps = 2 * max(2, ceil(_cover_profile_fn
+                        * asin(_cover_half_w / cover_top_cap_radius) / 360));
+_cover_cap_half_angle = asin(_cover_half_w / cover_top_cap_radius);
+_cover_cap_inner_path = [
+    for (i=[0:_cover_cap_steps])
+        let(a = -_cover_cap_half_angle + 2 * _cover_cap_half_angle * i / _cover_cap_steps)
+        [i == 0 ? -_cover_half_w : i == _cover_cap_steps ? _cover_half_w :
+             cover_top_cap_radius * sin(a),
+         _cover_cap_inner_mid_y + cover_top_cap_radius * (1 - cos(a))]
+];
+if (_cover_top_active && cover_top_cap_enabled &&
+    _cover_cap_inner_mid_y >= _cover_top_plane_y(_cover_seat_y))
+    echo("COVER CAP: cap reaches the rim at centre; this setting closes the section.");
+
+module _cover_cap_blank_profile() {
+    polygon(concat(
+        [[-_cover_half_w, _cover_cap_blank_bottom_y], [_cover_half_w, _cover_cap_blank_bottom_y]],
+        [for (i=[len(_cover_cap_inner_path)-1:-1:0]) _cover_cap_inner_path[i]]
+    ));
+}
+
+module _cover_cap_section_profile() {
+    // For 2D inspection only. The actual 3D cap uses the common outer sweep
+    // mesh as its envelope, avoiding a second differently faceted skin.
+    intersection() {
+        _cover_cap_blank_profile();
+        polygon([for (p=_cover_outer_path) [p.x, _cover_top_plane_y(p.y)]]);
+    }
+}
+
+module _cover_top_cap() {
+    if (_cover_top_active && cover_top_cap_enabled)
+        intersection() {
+            _cover_top_frame()
+                translate([0, 0, cover_top_cut_depth])
+                    linear_extrude(height=cover_top_cap_thickness, convexity=4)
+                        _cover_cap_blank_profile();
+            // Matches the skin's original angular mesh AND original end cuts.
+            _cover_section_sweep(_cover_lo, _cover_hi) _cover_outer_profile();
+        }
+}
+
+// ---------- Cover: mounting ears ----------
+// All ear details below use an END frame, independent of the optional tilt of
+// the opening's back wall. X matches the original 2D profile; +Y points toward
+// the main roof; +Z points INTO the body, exactly along _nb. Thus z=0 is cut_end.
+// The existing paired screw axes and centres are reused, never re-measured.
+_cover_ears_active = cover_ears_enabled && _cover_top_active;
+_cover_ear_up = [cos(_angle + cut_end), sin(_angle + cut_end), 0];
+_cover_ear_pb_up = _pb * _cover_ear_up;
+_cover_ear_pb_n = _pb * _nb;
+_cover_ear_pair_phi = _pair_boss_s / bend_r * 180 / PI;
+_cover_ear_pair_root = _cover_r0 * [cos(_cover_ear_pair_phi), sin(_cover_ear_pair_phi), 0];
+_cover_ear_screw_y = (_cover_ear_pair_root - _pb) * _cover_ear_up;
+_cover_ear_front = 0; // EXACT cut_end plane, shared by shell, fill and screw face
+_cover_ear_tab_back = _cover_ear_front + cover_ear_tab_thickness;
+// Fill, surface and cap all terminate on this SAME back plane. The previous
+// 12.9 / 13.3 / 13.9 mm independent ends created the visible staircase.
+_cover_ear_back_depth = cover_top_cut_depth
+    + (cover_top_cap_enabled ? cover_top_cap_thickness : 0);
+_cover_ear_root = _cover_ear_front + cover_ear_length;
+_cover_ear_pad_front = _cover_ear_tab_back + cover_ear_pad_plane_inset;
+_cover_ear_fn = $preview && cover_fast_preview ? min(24, cover_ear_fn) : cover_ear_fn;
+
+function _cover_ear_plane_y(profile_y, depth) =
+    sqrt(max(0, pow(_cover_r0 + profile_y, 2) - pow(_cover_ear_pb_n + depth, 2)))
+        - _cover_ear_pb_up;
+function _cover_ear_rim_y(depth) =
+    _cover_ear_plane_y(_cover_seat_y - cover_ear_fill_recess, depth);
+
+// ONE straight top across the complete L, instead of a square screw-wall top
+// and a separately lowered return. In this end frame, the white inner roof is
+// y(z) = sqrt(r0^2 - (pb_n + z)^2) - pb_up. Use the chord of its clearance
+// curve over the full return length: a chord remains INSIDE the circular
+// cavity, unlike a tangent. Both walls use the very same affine function.
+_cover_ear_top_z0 = _cover_ear_front;
+_cover_ear_top_z1 = _cover_ear_front + max(cover_ear_tab_thickness, cover_ear_return_length);
+// Inscribed-circle guard keeps the top inside the faceted clearance envelope,
+// so that envelope cannot shave tiny non-coplanar patches from either wall.
+// This is less than 0.001 mm radially at the default bend tessellation.
+_cover_ear_top_mesh_da = (_cover_hi - _cover_lo) /
+    max(1, floor(_cover_bend_fn * (_cover_hi - _cover_lo) / 360));
+_cover_ear_top_r = (_cover_r0 - cover_ear_main_clearance)
+    * cos(_cover_ear_top_mesh_da / 2) - 1e-5;
+function _cover_ear_top_roof_y(depth) =
+    sqrt(max(0, _cover_ear_top_r * _cover_ear_top_r
+                - pow(_cover_ear_pb_n + depth, 2))) - _cover_ear_pb_up;
+_cover_ear_top = _cover_ear_top_roof_y(_cover_ear_top_z0);
+_cover_ear_top_slope = (_cover_ear_top_roof_y(_cover_ear_top_z1) - _cover_ear_top)
+    / (_cover_ear_top_z1 - _cover_ear_top_z0);
+function _cover_ear_top_y(depth) =
+    _cover_ear_top + _cover_ear_top_slope * (depth - _cover_ear_top_z0);
+// Anchor the complete ear to the opening, not to the screw centre. Otherwise
+// rounding/clamping the tab position leaves a little shelf on the filled face.
+// Only the HOLE is anchored to x_pair; the flat side is shared by all features.
+_cover_ear_inner_x = cover_top_cut_width / 2;
+_cover_ear_back_inner_x = _cover_ear_inner_x + cover_ear_back_cut_extra;
+_cover_ear_back_cut_width = cover_top_cut_width + 2 * cover_ear_back_cut_extra;
+// The wall the widened opening runs into is the FRONT FACE of the cap,
+// at cover_top_cut_depth. The cap itself occupies the material behind it.
+_cover_ear_back_cut_end = cover_top_cut_depth;
+_cover_ear_back_cut_start = _cover_ear_back_cut_end - cover_ear_back_cut_length;
+_cover_ear_outer_x = _cover_ear_inner_x + cover_ear_width;
+_cover_ear_max_width = _cover_half_w - _cover_ear_inner_x;
+_cover_ear_cavity_half_w = L / 2 - cover_ear_main_clearance;
+// The full nominal width is allowed below the main-part seating plane.
+// The upper tab/working surface must still fit in the actual cavity.
+_cover_ear_usable_outer_x = min(_cover_ear_outer_x, _cover_ear_cavity_half_w);
+function _cover_ear_center(x_pair) = _cover_ear_inner_x + cover_ear_width / 2;
+
+// One straight working-surface plane. The filled material extends ALL THE WAY
+// down from it to the arc; there is no cuboid resting on a second, shorter fill.
+_cover_ear_pad_slope = (_cover_ear_rim_y(_cover_ear_root)
+    - _cover_ear_rim_y(_cover_ear_pad_front)) / (_cover_ear_root - _cover_ear_pad_front);
+_cover_ear_pad_scale = sqrt(1 + _cover_ear_pad_slope * _cover_ear_pad_slope);
+_cover_ear_pad_length = (_cover_ear_root - _cover_ear_pad_front) * _cover_ear_pad_scale;
+_cover_ear_pin_x = _cover_half_w - cover_ear_pin_from_outer + cover_ear_pin_d / 2;
+_cover_ear_hole_v = cover_ear_pin_from_root + cover_ear_pin_d / 2
+    + cover_ear_pin_hole_gap + cover_ear_pin_hole_d / 2;
+// A generous lower blank limit; the shared exterior envelope trims it to the arc.
+_cover_ear_blank_bottom = min(
+    _cover_ear_plane_y(_cover_center_y - cover_radius, _cover_ear_front),
+    _cover_ear_plane_y(_cover_center_y - cover_radius, _cover_ear_root)) - 1;
+
+if (_cover_ears_active) {
+    assert(cover_ear_width > 0 && cover_ear_length > 0);
+    assert(cover_ear_main_clearance >= 0 && cover_ear_main_clearance < H &&
+           _cover_ear_cavity_half_w > _cover_ear_inner_x,
+           "Ear clearance consumes the space between the cutout and the main wall.");
+    assert(cover_ear_width <= _cover_ear_max_width + 1e-7,
+           str("cover_ear_width must be <= ", _cover_ear_max_width,
+               " mm to stay inside the outer arc with this cutout width."));
+    assert(cover_ear_back_cut_length > 0 &&
+           cover_ear_back_cut_length < _cover_ear_back_cut_end,
+           "Rear widened cut must be shorter than the distance from cut_end to the cap wall.");
+    assert(cover_ear_back_cut_extra >= 0 &&
+           _cover_ear_back_inner_x < _cover_ear_usable_outer_x,
+           "Rear widened cut consumes the complete ear working surface.");
+    assert(_cover_ear_tab_back <= pair_boss_recess - cover_ear_main_clearance + 1e-7,
+           "The flush screw wall is too thick for the main boss recess/clearance.");
+    assert(cover_ear_fill_recess >= 0 && cover_ear_fill_recess < H);
+    assert(cover_ear_tab_thickness > cover_ear_screw_head_depth && cover_ear_screw_head_depth >= 0);
+    assert(cover_ear_tab_top_margin >= 0 && cover_ear_screw_d > 0 &&
+           cover_ear_screw_head_d >= cover_ear_screw_d);
+    assert(_cover_ear_top_z1 > _cover_ear_top_z0 && _cover_ear_top_r > 0 &&
+           max(abs(_cover_ear_pb_n + _cover_ear_top_z0),
+               abs(_cover_ear_pb_n + _cover_ear_top_z1)) < _cover_ear_top_r,
+           "The return extends beyond the main roof arc; reduce its length or clearance.");
+    // Inspect the WHOLE head-pocket depth and tab thickness, not just z=0.
+    // The slope is linear, so its minimum on each interval is at an endpoint.
+    assert(min(_cover_ear_top_y(_cover_ear_front),
+               _cover_ear_top_y(_cover_ear_front + cover_ear_screw_head_depth))
+               >= _cover_ear_screw_y + cover_ear_screw_head_d / 2 + cover_ear_tab_top_margin,
+           "The roof-fitting top leaves too little material above the head recess.");
+    assert(min(_cover_ear_top_y(_cover_ear_front),
+               _cover_ear_top_y(_cover_ear_tab_back))
+               > _cover_ear_screw_y + cover_ear_screw_d / 2,
+           "The sloped roof cut opens the shaft bore through the top of the tab.");
+    assert(_cover_ear_root > _cover_ear_pad_front,
+           "Ear length must leave room behind the screw tab for the pad.");
+    assert(cover_ear_return_wall > 0 && cover_ear_return_wall < cover_ear_width);
+    assert(cover_ear_return_length > cover_ear_tab_thickness &&
+           cover_ear_return_length < cover_ear_length);
+    assert(cover_ear_pad_height > 0 && cover_ear_pad_plane_inset >= 0);
+    assert(cover_ear_pin_d > 0 && cover_ear_pin_height > 0 && cover_ear_pin_hole_d > 0 &&
+           cover_ear_pin_hole_gap >= 0 && cover_ear_pin_hole_depth > 0 && cover_ear_fn >= 12);
+    assert(cover_ear_pin_from_root - cover_ear_pin_d / 2 > 0 &&
+           _cover_ear_hole_v + cover_ear_pin_hole_d / 2 < _cover_ear_pad_length,
+           "Pin and hole must fit along the pad; adjust their root offset or pad length.");
+    // Check actual usable material, not the nominal blank width. Increasing
+    // width must not silently approve a counterbore or locating feature which
+    // would be clipped by the main-wall clearance envelope.
+    for (xp = [_pair_left_x, _pair_right_x]) {
+        assert(abs(xp) - cover_ear_screw_head_d / 2 > _cover_ear_inner_x &&
+               abs(xp) + cover_ear_screw_head_d / 2 < _cover_ear_usable_outer_x,
+               "Screw-head recess must fit between the normal front cutout and the cleared outer side of the tab.");
+        // The boss-relief cutter remains in charge of the mating shape. Ensure
+        // it cannot erase the ENTIRE inner return beside the boss's straight rib.
+        inner_web = abs(xp) - boss_outer_d / 2 - cover_ear_main_clearance - _cover_ear_inner_x;
+        assert(inner_web > 0,
+               "Main boss leaves no inner return: reduce cutout width or move the paired boss outward.");
+        if (cover_ear_return_wall > inner_web)
+            echo("COVER EARS: inner return is locally relieved to clear the main boss.");
+    }
+    pin_edge_r = max(cover_ear_pin_d, cover_ear_pin_hole_d) / 2;
+    assert(_cover_ear_pin_x - pin_edge_r > _cover_ear_back_inner_x &&
+           _cover_ear_pin_x + pin_edge_r < _cover_ear_usable_outer_x,
+           "Pin/hole must fit inside the rear-widened working surface; adjust width, cut widening, or outer-edge offset.");
+    if (_cover_ear_outer_x > _cover_ear_cavity_half_w + 1e-7)
+        echo(str("COVER EARS: nominal width ", cover_ear_width,
+                 " mm retained below the rim; only the upper outside material is trimmed for main-wall clearance."));
+    if (_cover_ear_root > _cover_ear_back_depth)
+        echo("COVER EARS: locating reference lies behind cap; check pin placement.");
+}
+
+// Inverse transform for an actual section through the finished solids.
+module _cover_in_ear_frame() {
+    multmatrix([
+        [0, 0, -1, 0],
+        [_cover_ear_up.x, _cover_ear_up.y, 0, -_cover_ear_pb_up],
+        [_nb.x, _nb.y, 0, -_cover_ear_pb_n],
+        [0, 0, 0, 1]
+    ]) children();
+}
+
+module _cover_inspect_ear_section() {
+    projection(cut=true)
+        translate([0, 0, -cover_ear_section_depth])
+            _cover_in_ear_frame() children();
+}
+
+module _cover_ear_frame() {
+    multmatrix([
+        [0, _cover_ear_up.x, _nb.x, _pb.x],
+        [0, _cover_ear_up.y, _nb.y, _pb.y],
+        [-1, 0, 0, 0],
+        [0, 0, 0, 1]
+    ]) children();
+}
+
+// Pad-local X = transverse (outward on either side), Y = toward the free tip,
+// Z = outward normal of the flat pad. Reflected as a complete feature pair.
+module _cover_ear_pad_frame(x_pair) {
+    side = x_pair < 0 ? -1 : 1;
+    sc = _cover_ear_pad_scale;
+    m = _cover_ear_pad_slope;
+    _cover_ear_frame()
+        translate([side * _cover_ear_center(x_pair),
+                   _cover_ear_rim_y(_cover_ear_root) - join_overlap, _cover_ear_root])
+            multmatrix([
+                [side, 0, 0, 0],
+                [0, -m/sc, 1/sc, 0],
+                [0, -1/sc, -m/sc, 0],
+                [0, 0, 0, 1]
+            ]) children();
+}
+
+// Solid circular-sided triangles, NOT a second rail or a thick hollow skin.
+// The back wall follows cover_top_cut_angle_offset; the outside stays on the
+// exact same sampled arc/sweep as the existing cover.
+module _cover_ear_fill_profile() {
+    // Flatten the two masks into one 2D region before the sweep. This avoids
+    // depending on an implicit union of a for-loop inside an intersection.
+    render(convexity=2) intersection() {
+        _cover_outer_profile();
+        // Explicit union: the two disjoint side masks form ONE operand
+        // of the intersection with the circular envelope.
+        union() {
+            for (side = [-1, 1])
+                scale([side, 1])
+                    translate([cover_top_cut_width / 2, -_box])
+                        square([_cover_half_w - cover_top_cut_width / 2 + join_overlap,
+                                _box + _cover_seat_y - cover_ear_fill_recess]);
+        }
+    }
+}
+
+// Two common longitudinal planes for ALL added ear material. The cap-back
+// plane follows its tilt; the screw face always remains on cut_end.
+module _cover_ear_shared_ends() {
+    _slider_keep_side(-_cover_top_n,
+        _pb + _cover_top_n * _cover_ear_back_depth)
+        _slider_keep_side(_nb, _pb)
+            children();
+}
+
+module _cover_ear_filled_roots() {
+    _cover_ear_shared_ends()
+        _cover_section_sweep(_cover_lo, _cover_hi)
+            _cover_ear_fill_profile();
+}
+
+// FULL-HEIGHT prism below the working surface, not a thin raised slab.
+// Its X face coincides exactly with the opening and the upright screw wall.
+// Clip the oversized bottom to the ORIGINAL curved exterior once, afterwards.
+module _cover_ear_continuous_body(x_pair) {
+    reach = 2 * (cover_radius + cover_top_cut_depth + cover_ear_length);
+    _cover_ear_pad_frame(x_pair)
+        translate([-cover_ear_width/2, -reach, -reach])
+            cube([cover_ear_width, 2*reach, reach + cover_ear_pad_height]);
+}
+
+// Extrude a planar side profile across X. The only sloping edge is evaluated
+// on the same top plane for BOTH the screw wall and the full-height return.
+module _cover_ear_wall_strip(x0, width, length, start=0) {
+    multmatrix([
+        [0,0,1,x0],
+        [0,1,0,0],
+        [-1,0,0,0],
+        [0,0,0,1]
+    ])
+        linear_extrude(height=width, convexity=2)
+            polygon([
+                [-(_cover_ear_front + start), _cover_ear_blank_bottom],
+                [-(_cover_ear_front + start), _cover_ear_top_y(_cover_ear_front + start)],
+                [-(_cover_ear_front + start + length),
+                    _cover_ear_top_y(_cover_ear_front + start + length)],
+                [-(_cover_ear_front + start + length), _cover_ear_blank_bottom]
+            ]);
+}
+
+module _cover_ear_tabs() {
+    for (xp = [_pair_left_x, _pair_right_x]) {
+        side = xp < 0 ? -1 : 1;
+        _cover_ear_frame()
+            scale([side, 1, 1])
+                union() {
+                    // Screw face remains on cut_end; the TOP is acute rather
+                    // than perpendicular to it. Existing bore axes do not move.
+                    _cover_ear_wall_strip(_cover_ear_inner_x, cover_ear_width,
+                                          cover_ear_tab_thickness);
+                    // Inner wall follows the ACTUAL local cutout edge. It stays
+                    // on the normal edge near the screw ears. Only the portion that
+                    // reaches the rear widened segment moves outward with that cut.
+                    if (min(cover_ear_return_length, _cover_ear_back_cut_start) > 0)
+                        _cover_ear_wall_strip(_cover_ear_inner_x, cover_ear_return_wall,
+                            min(cover_ear_return_length, _cover_ear_back_cut_start));
+                    if (cover_ear_return_length > _cover_ear_back_cut_start)
+                        _cover_ear_wall_strip(_cover_ear_back_inner_x, cover_ear_return_wall,
+                            min(cover_ear_return_length, _cover_ear_back_cut_end)
+                                - _cover_ear_back_cut_start,
+                            _cover_ear_back_cut_start);
+                }
+    }
+}
+
+// This mask allows material ABOVE the black rim (toward the grey cavity), but
+// never outside the curved black skin. It also leaves running roof clearance.
+// The same sweep mesh prevents micro-slivers where new and existing skin meet.
+module _cover_ear_envelope() {
+    // Shared end planes are applied by _cover_ear_shared_ends().
+    // Below y=-H, retain the COMPLETE original outer arc: this is the mating
+    // shoulder, not a main-wall collision. Above it, the true main cavity has
+    // sides at x=+/-L/2 and a roof at y=0. Apply clearance ONLY in that upper
+    // region, so wider ear bodies are allowed without intersecting the main.
+    // This does not narrow the inner cutout or move the inner return wall.
+    _slider_keep_side(_na, _pa)
+        rotate([0, 0, _cover_lo])
+            rotate_extrude(angle=_cover_hi-_cover_lo, convexity=4, $fn=_cover_bend_fn)
+                translate([_cover_r0, 0]) rotate(-90)
+                    union() {
+                        _cover_outer_profile();
+                        translate([-_cover_ear_cavity_half_w, _cover_seat_y - join_overlap])
+                            square([2*_cover_ear_cavity_half_w,
+                                    -cover_ear_main_clearance - _cover_seat_y + join_overlap]);
+                    }
+}
+
+// Relief for the ORIGINAL paired bodies, including their straight roof-side
+// ribs, not just their circular ends. Starts behind the new tab's mating face.
+module _cover_ear_boss_relief() {
+    rr = boss_outer_d / 2 + cover_ear_main_clearance;
+    _cover_ear_frame()
+        for (xp = [_pair_left_x, _pair_right_x])
+            translate([xp, _cover_ear_screw_y, _cover_ear_tab_back])
+                linear_extrude(height=max(cover_ear_length, cover_top_cut_depth) + 5, convexity=4)
+                    union() {
+                        circle(r=rr, $fn=cover_ear_fn);
+                        translate([-rr, 0]) square([2*rr, 2*cover_radius + G]);
+                    }
+}
+
+// Widen ONLY the portion of the central opening nearest the cap wall.
+// The screw-ear end keeps the normal cover_top_cut_width. The cutter runs
+// from (cap wall - length) TO the cap's front face, but never through the cap.
+module _cover_ear_back_cutout() {
+    if (cover_ear_back_cut_extra > 0 && cover_ear_back_cut_length > 0)
+        _cover_ear_frame()
+            translate([-_cover_ear_back_cut_width/2, -_box,
+                       _cover_ear_back_cut_start - join_overlap])
+                cube([_cover_ear_back_cut_width, 2*_box,
+                      cover_ear_back_cut_length + join_overlap]);
+}
+
+module _cover_ear_holes() {
+    for (xp = [_pair_left_x, _pair_right_x]) {
+        // The shaft bore and counterbore are coaxial with the ORIGINAL paired
+        // holes, including changes to their station, side offset and cut_end.
+        _cover_ear_frame()
+            translate([xp, _cover_ear_screw_y, _cover_ear_front - join_overlap]) {
+                cylinder(h=cover_ear_length + 2*join_overlap,
+                         d=cover_ear_screw_d, $fn=cover_ear_fn);
+                if (cover_ear_screw_head_depth > 0)
+                    cylinder(h=cover_ear_screw_head_depth + join_overlap,
+                             d=cover_ear_screw_head_d, $fn=cover_ear_fn);
+            }
+        // Small blind hole through the working surface INTO the solid fill. Its gap is
+        // measured along the actual inclined working surface (not projected onto Z).
+        _cover_ear_pad_frame(xp)
+            translate([_cover_ear_pin_x - _cover_ear_center(xp), _cover_ear_hole_v,
+                       cover_ear_pad_height - cover_ear_pin_hole_depth])
+                cylinder(h=cover_ear_pin_hole_depth + join_overlap,
+                         d=cover_ear_pin_hole_d, $fn=cover_ear_fn);
+    }
+}
+
+// Return UNDRILLED added material. Final cutting happens after the cover
+// skin, cap, fills, uprights and pins have been combined. Thus no old shell
+// or cap can silently refill a small hole, shaft bore or screw-head recess.
+module _cover_mounting_ears() {
+    if (_cover_ears_active)
+        union() {
+            _cover_ear_filled_roots();
+            _cover_ear_shared_ends()
+                intersection() {
+                    union() {
+                        _cover_ear_tabs();
+                        for (xp = [_pair_left_x, _pair_right_x])
+                            _cover_ear_continuous_body(xp);
+                    }
+                    _cover_ear_envelope();
+                }
+            for (xp = [_pair_left_x, _pair_right_x])
+                _cover_ear_pad_frame(xp)
+                    translate([_cover_ear_pin_x - _cover_ear_center(xp), cover_ear_pin_from_root,
+                               cover_ear_pad_height - join_overlap])
+                        cylinder(h=cover_ear_pin_height + join_overlap,
+                                 d=cover_ear_pin_d, $fn=_cover_ear_fn);
+        }
+}
+
+// Conservative local bound keeps these cutters off the distant rack/rails.
+// This also avoids multiplying every tooth's CSG tree in the interactive view.
+_cover_ear_finish_a = _cover_top_angle - asin(max(-1, min(1,
+    (_cover_top_pb_n + _cover_ear_back_depth + cover_ear_pin_hole_depth + 1)
+    / _cover_min_r)));
+function _cover_in_ear_region(a) = _cover_ears_active && a >= _cover_ear_finish_a;
+
+module _cover_finish_ears() {
+    if (_cover_ears_active)
+        difference() {
+            union() children();
+            _cover_ear_back_cutout();
+            _cover_ear_boss_relief();
+            _cover_ear_holes();
+        }
+    else
+        children();
+}
+
+module _cover_teeth(ear_region=false) {
     // One convex 2D outline per tooth, including the buried root. This
     // replaces a cylinder/box intersection plus another 3D union per tooth.
     n = _cover_tooth_fn / 2;
@@ -856,33 +1470,46 @@ module _cover_teeth() {
     );
     for (i = [0:cover_tooth_count - 1]) {
         a = _cover_first_a + i * _cover_pitch_a;
-        rotate([0, 0, a])
+        if (_cover_in_ear_region(a + _cover_tooth_half_a) == ear_region)
+          _cover_apply_top_opening(a + _cover_tooth_half_a)
+            rotate([0, 0, a])
             translate([_cover_tooth_center_r, 0, -_cover_rack_x1])
                 linear_extrude(height=cover_rack_width, convexity=2)
                     polygon(tooth_profile);
     }
 }
 
-// No notch, mounting holes, or other step-5 upper-end features yet.
-module cover_part_bent() {
-    union() {
-        for (i=[0:len(_cover_stations)-2]) {
-            a0 = _cover_stations[i];
-            a1 = _cover_stations[i+1];
-            mid = (a0+a1)/2;
-            // A small joining overlap avoids coplanar-only section joints.
-            // Keep it below one quarter of the preceding section's length.
-            overlap = i == 0 ? 0 : min(join_overlap / _cover_r0 * 180 / PI,
-                                       (a0-_cover_stations[i-1])/4);
-            _cover_section_sweep(a0-overlap, a1)
+// The distant sections remain untouched and inexpensive to preview.
+module _cover_shell_sections(ear_region=false) {
+    for (i=[0:len(_cover_stations)-2]) {
+        a0 = _cover_stations[i];
+        a1 = _cover_stations[i+1];
+        mid = (a0+a1)/2;
+        overlap = i == 0 ? 0 : min(join_overlap / _cover_r0 * 180 / PI,
+                                  (a0-_cover_stations[i-1])/4);
+        if (_cover_in_ear_region(a1) == ear_region)
+            _cover_apply_top_opening(a1)
+                _cover_section_sweep(a0-overlap, a1)
                 _cover_section_profile(
                     rail=_cover_has_rail(mid),
                     band=mid < _cover_band_end_a,
                     rack=mid >= _cover_band_end_a && mid < _cover_rack_end_a
                 );
-        }
-        // These already lie between the end planes, so leave them alone.
-        _cover_teeth();
+    }
+}
+
+module cover_part_bent() {
+    union() {
+        _cover_shell_sections(ear_region=false);
+        _cover_teeth(ear_region=false);
+        // ALL material near the ear goes through the SAME final subtraction.
+        _cover_finish_ears()
+            union() {
+                _cover_shell_sections(ear_region=true);
+                _cover_teeth(ear_region=true);
+                _cover_top_cap();
+                _cover_mounting_ears();
+            }
     }
 }
 
@@ -928,18 +1555,35 @@ module _world_z_slice() {
     }
 }
 
+assert(cover_profile_view == "normal" || cover_profile_view == "reinforcement" ||
+       cover_profile_view == "cap" || cover_profile_view == "ears", "Unknown cover_profile_view.");
+
 if (preview_2d) {
-    // Nominal rail/rack cross-section, as in the original profile view.
-    // Use slice_z in 3D to inspect actual end reinforcement and teeth.
-    if (_show_main) {
-        color("gray") polygon(path);
-        color("royalblue") _slider_pair(inner_slider_path);
-        color("deepskyblue") _slider_pair(outer_slider_path);
+    // The cap view is in the tilted back-cut plane, not the raw section plane.
+    // Do not overlay an unrelated white cross-section onto that inspection view.
+    if (_show_main && cover_profile_view != "cap") {
+        if (cover_profile_view == "ears")
+            color("gray") _cover_inspect_ear_section() main_part_bent();
+        else {
+            color("gray") polygon(path);
+            color("royalblue") _slider_pair(inner_slider_path);
+            color("deepskyblue") _slider_pair(outer_slider_path);
+        }
     }
     if (_show_cover)
         translate([_cover_shift, 0])
             color(cover_color)
-                render() _cover_section_profile(rail=true, rack=true);
+                render()
+                    if (cover_profile_view == "cap")
+                        translate([0, -_cover_cap_bottom_y])
+                            _cover_cap_section_profile();
+                    else if (cover_profile_view == "ears")
+                        _cover_inspect_ear_section() cover_part_bent();
+                    else if (cover_profile_view == "reinforcement")
+                        _cover_section_profile(rail=_cover_has_rail(_cover_start_a + 1e-6),
+                                               band=true, rack=false);
+                    else
+                        _cover_section_profile(rail=true, rack=true);
 } else {
     // Clip AFTER positioning: the clipping height is final/world Z.
     // Keep colors on separate operands rather than on a Boolean union.

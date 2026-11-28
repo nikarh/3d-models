@@ -128,6 +128,14 @@ This repository contains a collection of 3D models and designs created with Open
 ![Preview](2026.08.27%20-%20Kitchen%20Bottles/kitchen-bottle-holder-v3_preview.png)
 ![Preview](2026.08.27%20-%20Kitchen%20Bottles/kitchen-bottle-holder-v4_preview.png)
 
+### [Headphone Hinge](2026.09.14%20-%20Headphone%20Hinge)
+
+![Preview](2026.09.14%20-%20Headphone%20Hinge/headphone-hinge_preview.png)
+
+### [Wedge For Andy](2026.11.22%20-%20Wedge%20For%20Andy)
+
+![Preview](2026.11.22%20-%20Wedge%20For%20Andy/wedge_preview.png)
+
 ### [Basil Cabinet/2025.10.24 - Nursery Pot Drainage](Basil%20Cabinet/2025.10.24%20-%20Nursery%20Pot%20Drainage)
 
 ![Preview](Basil%20Cabinet/2025.10.24%20-%20Nursery%20Pot%20Drainage/nursery_pot_drainage_preview.png)

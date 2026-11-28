@@ -4,6 +4,9 @@ $fa = $preview ? 3 : 1;
 $fs = $preview ? 3 : 0.25;
 
 preview_2d = false; // true: inspect the colored cross-section
+// F5: show the computed mesh instead of live OpenCSG. ~1 s once (Manifold
+// backend), then the view rotates smoothly. false = old live CSG preview.
+preview_mesh = true;
 on_end = 1; // 0: bend in XY; 1/2: stand on that main end
 
 L = 19.4; // Length of the inside black segment
@@ -110,7 +113,9 @@ cover_ear_pin_hole_d = 1.46;
 cover_ear_pin_hole_gap = 1.5; // Clear EDGE-to-EDGE gap along the pad, not centre pitch
 cover_ear_pin_hole_depth = 4.0; // From working surface, through the upper material into the fill
 
-cover_ear_screw_d = 1.5; // Through bore; +0.2 mm clearance versus previous 1.3 mm
+// Sony service manual: the slider screws are 1.7 x 4.5 mm self-tapping.
+cover_ear_screw_d = 2.0; // Through bore. Must CLEAR the 1.7 screw: if it cuts a thread
+// in this 1 mm tab, its wedge splits the ear. Printed small holes shrink ~0.1-0.2 mm.
 cover_ear_screw_head_d = 3.4; // Screw-head recess; +0.1 mm versus previous 3.2 mm
 cover_ear_screw_head_depth = 0.5; // Shallow counterbore; +0.1 mm deeper than before
 cover_ear_fn = 48;
@@ -152,16 +157,31 @@ join_overlap = 0.02; // Small overlap at fixed attachments
 
 // ---------- Screw bosses ----------
 
-boss_hole_d = 1.4; // May be too much, try 1.3
+boss_hole_d = 1.4; // Paired bosses: plain round bore, grips fine as is
+// MIDDLE boss only: 1.4 round was loose, 1.3 round split the boss. Keep the
+// loose 1.4 bore and add crush ribs: the screw cuts its thread only into a few
+// small ribs instead of expanding the whole ring.
+// Tune the grip with boss_rib_d, not the bore.
+third_boss_hole_d = 1.4;
+boss_rib_d = 1.1; // Circle through the rib tips; smaller = tighter
+boss_rib_count = 3;
+boss_rib_r = 0.35; // Rounded rib radius
 boss_outer_d = 3.2;
 boss_outer_d2 = 4;
 boss_fn = 48;
 
 // two identical symmetric bosses
-pair_boss_hole_depth = 3.2; // Blind depth from the unchanged open face
+// A 4.5 mm screw seated in the 0.5 mm head recess reaches 5.0 mm past cut_end,
+// i.e. 3.4 mm past the boss face (pair_boss_recess 1.6). 3.2 mm made it bottom
+// out and jack the parts apart / crack the ear when tightened.
+pair_boss_hole_depth = 4.0; // Blind depth from the unchanged open face
 pair_boss_side_offset = 4.0; // center from nearest side edge
 pair_boss_top_clear = 7; // from top edge to nearest boss edge
 pair_boss_recess = 1.6; // mm inward from cut_end; 0 = flush
+// Join each paired boss to its nearby side wall (the boss otherwise stands
+// ~0.5 mm off the wall, a crevice the slicer cannot fill), so the wall backs
+// the boss against splitting. The cover ears get a matching relief.
+pair_boss_wall_web = true;
 
 // No fixed paired-mount height: the ribs continue back to the roof.
 // join_overlap supplies a small overlap into the inside roof surface.
@@ -491,11 +511,28 @@ module _at_screw_axis(s, x_profile, axis) {
 // The paired mount below instead uses z=0 at its open face.
 // Return either a solid body or a bore cutter; the final assembly
 // subtracts all cutters AFTER the bodies are united with the shell.
+// 2D bore with inward rounded crush ribs. Used as a CUTTER outline.
+module _ribbed_hole_2d(d) {
+  assert(boss_rib_d > 0 && boss_rib_d < d, "Use 0 < boss_rib_d < bore.");
+  assert(boss_rib_count >= 3 && boss_rib_r > 0);
+  difference() {
+    circle(d=d, $fn=boss_fn);
+    for (i = [0:boss_rib_count - 1])
+      rotate(90 + i * 360 / boss_rib_count)
+        translate([boss_rib_d / 2 + boss_rib_r, 0])
+          circle(r=boss_rib_r, $fn=24);
+  }
+}
+
+module _ribbed_hole(h, d) {
+  linear_extrude(height=h, convexity=4) _ribbed_hole_2d(d);
+}
+
 module _screw_hole(h, depth, d) {
   assert(d > 0);
   assert(depth > 0 && depth < h, "A blind hole needs 0 < depth < height.");
   translate([0, 0, h - depth])
-    cylinder(h=depth + 0.02, d=d, $fn=boss_fn);
+    _ribbed_hole(depth + 0.02, d);
 }
 
 // EDIT THIS MODULE to change BOTH of the identical paired mounts.
@@ -505,7 +542,8 @@ module _screw_hole(h, depth, d) {
 //   X: across the part's width.
 // The blank is intentionally oversized. _clip_pair_to_roof() trims it
 // AFTER placement, leaving only cavity material plus a small roof overlap.
-module pair_screw_mount(hole=false, od=boss_outer_d, hole_d=boss_hole_d) {
+// side: +1/-1 = direction of the nearby side wall along local X.
+module pair_screw_mount(hole=false, od=boss_outer_d, hole_d=boss_hole_d, side=0) {
   assert(hole_d > 0 && hole_d < od);
   assert(pair_boss_hole_depth > 0);
   reach = 2 * bend_r;
@@ -524,6 +562,11 @@ module pair_screw_mount(hole=false, od=boss_outer_d, hole_d=boss_hole_d) {
           circle(d=od, $fn=boss_fn);
           translate([-od / 2, -reach])
             square([od, reach]);
+          // Web out to the side wall; _clip_pair_to_roof() trims it at the
+          // wall's inner face, so it ends exactly on the wall.
+          if (pair_boss_wall_web && side != 0)
+            translate([side > 0 ? 0 : -reach, -reach])
+              square([reach, reach]);
         }
   }
 }
@@ -567,7 +610,7 @@ module _clip_pair_to_roof(enabled=true) {
 module single_screw_mount(
     hole=false,
     od=boss_outer_d2,
-    hole_d=boss_hole_d
+    hole_d=third_boss_hole_d
 ) {
     assert(hole_d > 0 && hole_d < od);
     assert(third_boss_h > 0);
@@ -630,7 +673,7 @@ module _all_bosses(hole=false) {
       _clip_pair_to_roof(enabled=!hole)
         translate(shift)
           _at_screw_axis(_pair_boss_s, x_profile, _pair_screw_axis)
-            pair_screw_mount(hole=hole);
+            pair_screw_mount(hole=hole, side=sign(x_profile));
   }
 
   // Lone mount: identical position, orientation, cylinder and bore.
@@ -1377,6 +1420,12 @@ module _cover_ear_boss_relief() {
                     union() {
                         circle(r=rr, $fn=cover_ear_fn);
                         translate([-rr, 0]) square([2*rr, 2*cover_radius + G]);
+                        // Matches pair_boss_wall_web: everything outboard
+                        // of the boss axis and above it.
+                        if (pair_boss_wall_web)
+                            translate([xp > 0 ? 0 : -2*cover_radius,
+                                       -cover_ear_main_clearance])
+                                square([2*cover_radius, 2*cover_radius + G]);
                     }
 }
 
@@ -1555,6 +1604,11 @@ module _world_z_slice() {
     }
 }
 
+module _preview_mesh() {
+    if ($preview && preview_mesh) render(convexity=12) children();
+    else children();
+}
+
 assert(cover_profile_view == "normal" || cover_profile_view == "reinforcement" ||
        cover_profile_view == "cap" || cover_profile_view == "ears", "Unknown cover_profile_view.");
 
@@ -1589,13 +1643,15 @@ if (preview_2d) {
     // Keep colors on separate operands rather than on a Boolean union.
     if (_show_main)
         color(main_color)
-            _world_z_slice()
-                _slider_stand_on_end(on_end)
-                    main_part_bent();
+            _preview_mesh()
+                _world_z_slice()
+                    _slider_stand_on_end(on_end)
+                        main_part_bent();
     if (_show_cover)
         color(cover_color)
-            _world_z_slice()
-                translate([_cover_shift, 0, 0])
-                    _slider_stand_on_end(on_end)
-                        cover_part_bent();
+            _preview_mesh()
+                _world_z_slice()
+                    translate([_cover_shift, 0, 0])
+                        _slider_stand_on_end(on_end)
+                            cover_part_bent();
 }
